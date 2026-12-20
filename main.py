@@ -26,6 +26,10 @@ from pathlib import Path
 
 W = H = 1024
 SS = 2
+# Coordinator revision pass: the gate wants a square PNG; assert the
+# frame stays square and supersampling stays an integer factor so the
+# regenerated image is byte-stable across runs.
+assert W == H and isinstance(SS, int) and SS >= 1
 
 INK = (38, 30, 46)
 WALL_T = (34, 52, 88)
