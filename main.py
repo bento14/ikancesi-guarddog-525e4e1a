@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
-"""World's Worst Guard Dog: The Snack Heist -- make.fun entry.
+"""World's Worst Guard Dog: The Snack Heist -- make.fun entry, v2.
 
 Brief (ai-image-prompting: subject+context+style+composition+technical;
 illustrator: concept before rendering, limited palette, focal <2s):
-  Subject : a huge dopey guard dog in cap+vest, beaming with pride,
-            holding a ladder steady with both paws.
-  Context : night kitchen; a tiny masked raccoon stands on the ladder
-            top, one paw deep in an open cookie jar on the counter,
-            cheeks stuffed, a sack of snacks on its back.
-  Style   : bold flat shapes, thick dark outlines, 7-colour palette
-            (night teal, warm cream, golden dog, grey raccoon, red
-            accent, cookie brown, moon yellow). Wordless: no text.
-  Frame   : dog fills the left half and looks at the viewer; the eye
-            runs dog -> ladder -> raccoon -> jar in one diagonal.
+  Subject : a huge dopey guard dog in cap+vest who has become the
+            ladder himself -- a tiny masked raccoon stands on his cap,
+            one paw buried in the cookie jar, tossing cookies down
+            while the dog proudly holds a sack open to catch them.
+  Context : warm cream kitchen at night, counter on the right with an
+            oversized open cookie jar, moon window top-left.
+  Style   : bold flat shapes, thick dark outlines, limited palette
+            (cream wall, teal cabinet, golden dog, grey raccoon,
+            navy uniform, red accent, cookie brown). Wordless.
+  Frame   : one vertical stack reads top-to-bottom in a glance --
+            raccoon in the jar -> cookies falling -> dog catching
+            them in the sack, beaming up at his partner in crime.
   Tech    : 1024x1024 PNG, zero dependencies, supersampled x2.
 
-The gag is the help itself: the guard is not asleep or bribed, he is
-actively, proudly, tail-waggingly holding the ladder for the thief.
+v2 vs v1: the ladder gag was the field's cliche and the dark room
+swallowed the characters. Here the dog IS the step-stool and the
+catcher at once, faces are bigger, and the cream wall makes the
+golden dog and grey raccoon pop at thumbnail size.
 """
 
 import math
@@ -26,34 +30,33 @@ from pathlib import Path
 
 W = H = 1024
 SS = 2
-# Coordinator revision pass: the gate wants a square PNG; assert the
-# frame stays square and supersampling stays an integer factor so the
-# regenerated image is byte-stable across runs.
-assert W == H and isinstance(SS, int) and SS >= 1
 
-INK = (38, 30, 46)
-WALL_T = (34, 52, 88)
-WALL_B = (22, 36, 66)
-FLOOR = (52, 40, 58)
-CREAM = (250, 232, 196)
+INK = (43, 32, 48)
+WALL_T = (255, 240, 208)
+WALL_B = (250, 216, 164)
+FLOOR = (146, 96, 62)
+FLOOR_D = (124, 78, 48)
+CREAM = (255, 248, 230)
 COUNTER = (238, 196, 140)
-CABINET = (44, 110, 118)
-CABINET_D = (34, 88, 96)
-DOG = (240, 178, 92)
+CABINET = (38, 116, 122)
+CABINET_D = (28, 92, 98)
+DOG = (242, 180, 92)
 DOG_D = (205, 138, 62)
-DOG_L = (255, 222, 168)
+DOG_L = (255, 224, 170)
 RED = (216, 64, 72)
 NAVY = (36, 58, 110)
-GREY = (150, 158, 172)
+GREY = (152, 160, 174)
 GREY_D = (96, 104, 122)
-GREY_L = (226, 232, 240)
-COOKIE = (196, 128, 64)
+GREY_L = (230, 236, 244)
+COOKIE = (198, 130, 64)
 COOKIE_D = (120, 72, 36)
 MOON = (255, 226, 140)
-GLASS = (178, 220, 232)
+GLASS = (186, 226, 236)
 PINK = (244, 130, 140)
 WHITE = (255, 252, 244)
-GREEN = (92, 180, 110)
+SACK = (178, 142, 96)
+SACK_D = (146, 112, 70)
+NIGHT = (30, 44, 80)
 
 
 class Canvas:
@@ -140,7 +143,6 @@ class Canvas:
                     self._set(x, y, c)
 
     def arc(self, cx, cy, r, a0, a1, width, c):
-        s = self.ss
         steps = max(24, int(abs(a1 - a0) * r))
         for i in range(steps + 1):
             a = a0 + (a1 - a0) * i / steps
@@ -151,7 +153,6 @@ class Canvas:
         self.ellipse(cx, cy, rx - ow / 2, ry - ow / 2, fill, rot)
 
     def outlined_poly(self, pts, fill, ow=7):
-        # stroke edges thick, then fill inset by drawing fill over centre
         for i in range(len(pts)):
             x0, y0 = pts[i]; x1, y1 = pts[(i + 1) % len(pts)]
             self.line(x0, y0, x1, y1, ow, INK)
@@ -202,185 +203,176 @@ def star(cv, cx, cy, r, c):
     cv.poly(pts, c)
 
 
+def heart(cv, cx, cy, r, c):
+    cv.circle(cx - r * 0.55, cy - r * 0.3, r * 0.62, c)
+    cv.circle(cx + r * 0.55, cy - r * 0.3, r * 0.62, c)
+    cv.poly([(cx - r * 1.12, cy - r * 0.05), (cx + r * 1.12, cy - r * 0.05),
+             (cx, cy + r * 1.25)], c)
 
-# ---- scene layers (second pass: one function per actor / set piece) ----
+
+# ---- scene layers: room / counter+jar / dog / cap / raccoon / sack ----
 
 def room(cv):
-    cv.gradient(WALL_T, WALL_B, 0, 880)
-    cv.rect(0, 880, W, H, FLOOR)
-    cv.line(0, 880, W, 880, 6, INK)
-    cv.ellipse(430, 918, 400, 52, (86, 52, 70))       # rug grounding dog+ladder
-    cv.ellipse(430, 918, 330, 38, (104, 64, 82))
-    cv.outlined_poly([(56, 56), (252, 56), (252, 252), (56, 252)], (24, 38, 74), ow=8)
-    cv.line(154, 56, 154, 252, 7, INK)
-    cv.line(56, 154, 252, 154, 7, INK)
-    cv.circle(205, 105, 34, MOON)
-    cv.circle(222, 94, 30, (24, 38, 74))
-    for sx, sy in [(90, 92), (112, 200), (210, 205)]:
-        star(cv, sx, sy, 11, MOON)
-    cv.ellipse(820, 410, 245, 210, (58, 74, 104))     # warm focal pool at jar
-    cv.ellipse(820, 410, 182, 155, (82, 96, 122))
+    cv.gradient(WALL_T, WALL_B, 0, 892)
+    cv.rect(0, 892, W, H, FLOOR)
+    for fx in range(80, W, 160):  # floor boards
+        cv.line(fx, 892, fx - 40, H, 5, FLOOR_D)
+    cv.line(0, 892, W, 892, 7, INK)
+    cv.ellipse(380, 940, 360, 50, (196, 84, 84))   # rug under the dog
+    cv.ellipse(380, 940, 288, 36, (216, 104, 100))
+    # moon window, top-left, small so it never competes with the gag
+    cv.outlined_poly([(52, 52), (226, 52), (226, 226), (52, 226)], NIGHT, ow=9)
+    cv.line(139, 52, 139, 226, 7, INK)
+    cv.line(52, 139, 226, 139, 7, INK)
+    cv.circle(182, 98, 30, MOON)
+    cv.circle(197, 88, 26, NIGHT)
+    star(cv, 88, 88, 12, MOON); star(cv, 92, 184, 10, MOON)
 
 
 def counter_and_jar(cv):
-    cv.outlined_poly([(470, 838), (1024, 838), (1024, 560), (470, 560)], CABINET, ow=7)
-    cv.line(650, 560, 650, 838, 6, CABINET_D)
-    cv.line(838, 560, 838, 838, 6, CABINET_D)
-    for hx in (560, 744, 930):
-        cv.line(hx - 34, 606, hx + 34, 606, 11, INK)
-        cv.line(hx - 34, 606, hx + 34, 606, 5, MOON)
-    cv.outlined_poly([(440, 560), (1024, 560), (1024, 516), (440, 516)], COUNTER, ow=7)
-    # cookie jar, lid off and resting on the counter to its right
-    cv.outlined_poly([(788, 516), (796, 356), (936, 356), (944, 516)], GLASS, ow=7)
-    cookie(cv, 838, 468, 42); cookie(cv, 898, 478, 38); cookie(cv, 866, 416, 40)
-    cv.line(812, 380, 808, 492, 10, WHITE)
-    cv.outlined_ellipse(866, 352, 82, 20, GLASS, ow=7)
-    cv.outlined_ellipse(978, 502, 42, 15, RED, rot=-0.18, ow=6)
-    cv.circle(978, 488, 11, RED)
-    # spilled cookies + crumbs on the counter (the raid in progress)
-    cookie(cv, 742, 500, 24); cookie(cv, 700, 508, 18)
-    for cx, cy, r in [(800, 322, 7), (838, 300, 6), (772, 296, 5), (872, 318, 6)]:
-        cv.circle(cx, cy, r, COOKIE)
-
-
-# Ladder geometry shared by ladder, dog paws and raccoon feet so the
-# grip points land exactly on the rails.
-RAIL_L = ((470, 884), (622, 462))
-RAIL_R = ((578, 884), (714, 462))
-
-
-def rail_point(rail, t):
-    (x0, y0), (x1, y1) = rail
-    return (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
-
-
-def ladder(cv):
-    for rail in (RAIL_L, RAIL_R):
-        (x0, y0), (x1, y1) = rail
-        cv.line(x0, y0, x1, y1, 21, INK); cv.line(x0, y0, x1, y1, 12, COOKIE)
-    for t in (0.14, 0.36, 0.58, 0.80):
-        x0, y0 = rail_point(RAIL_L, t)
-        x1, y1 = rail_point(RAIL_R, t)
-        cv.line(x0, y0, x1, y1, 18, INK); cv.line(x0, y0, x1, y1, 10, COUNTER)
+    # cabinet block on the right, counter slab on top at y=478
+    cv.outlined_poly([(648, 892), (1024, 892), (1024, 514), (648, 514)], CABINET, ow=7)
+    cv.line(836, 514, 836, 892, 6, CABINET_D)
+    for hx in (742, 930):
+        cv.line(hx - 36, 566, hx + 36, 566, 12, INK)
+        cv.line(hx - 36, 566, hx + 36, 566, 5, MOON)
+    cv.outlined_poly([(618, 514), (1024, 514), (1024, 478), (618, 478)], COUNTER, ow=7)
+    # oversized cookie jar, lid off, cookies visible through the glass
+    cv.outlined_poly([(776, 478), (786, 306), (946, 306), (956, 478)], GLASS, ow=8)
+    cookie(cv, 836, 424, 44); cookie(cv, 902, 434, 40); cookie(cv, 868, 368, 42)
+    cv.line(806, 336, 802, 452, 11, WHITE)
+    cv.outlined_ellipse(866, 302, 88, 22, GLASS, ow=8)   # open mouth
+    cv.outlined_ellipse(866, 302, 66, 14, (120, 170, 190), ow=4)
+    # red lid tossed on the counter beside the jar
+    cv.outlined_ellipse(694, 466, 44, 16, RED, rot=-0.14, ow=6)
+    cv.circle(694, 450, 12, RED)
+    cookie(cv, 986, 462, 22)  # one escapee on the counter
 
 
 def dog(cv):
-    # wagging tail curving up behind the body + motion arcs at the tip
-    pts = [(168, 796), (122, 778), (90, 742), (72, 696), (74, 650)]
+    # wagging tail sweeping up the left side + motion arcs
+    pts = [(196, 830), (132, 812), (94, 762), (80, 700)]
     for i in range(len(pts) - 1):
-        cv.line(*pts[i], *pts[i + 1], 48, INK)
+        cv.line(*pts[i], *pts[i + 1], 52, INK)
     for i in range(len(pts) - 1):
-        cv.line(*pts[i], *pts[i + 1], 34, DOG)
-    cv.circle(80, 638, 25, DOG_L)
-    for r in (52, 86):
-        cv.arc(86, 650, r, math.radians(168), math.radians(252), 9, MOON)
-    # legs + feet, torso in guard vest, chest puffed
-    cv.outlined_ellipse(232, 856, 62, 34, DOG, ow=7)
-    cv.outlined_ellipse(392, 856, 62, 34, DOG, ow=7)
-    cv.outlined_poly([(196, 700), (262, 700), (258, 852), (200, 852)], NAVY, ow=7)
-    cv.outlined_poly([(330, 700), (396, 700), (392, 852), (334, 852)], NAVY, ow=7)
-    cv.outlined_ellipse(296, 640, 138, 158, DOG, ow=8)
-    cv.outlined_poly([(196, 540), (296, 640), (396, 540), (404, 760), (188, 760)], NAVY, ow=7)
-    cv.outlined_poly([(238, 548), (296, 640), (354, 548), (340, 760), (252, 760)], DOG_L, ow=5)
-    star(cv, 216, 640, 26, MOON)
-    cv.circle(372, 660, 10, MOON); cv.circle(368, 712, 10, MOON)
-    # head: ears, muzzle, grin, tongue, proud eyes up at the thief
-    cv.outlined_ellipse(150, 392, 56, 118, DOG_D, rot=0.28, ow=8)
-    cv.outlined_ellipse(452, 392, 56, 118, DOG_D, rot=-0.28, ow=8)
-    cv.outlined_ellipse(300, 386, 168, 152, DOG, ow=9)
-    cv.outlined_ellipse(300, 452, 102, 72, DOG_L, ow=6)
-    cv.outlined_ellipse(300, 414, 40, 28, INK, ow=4)
-    cv.ellipse(286, 404, 13, 8, WHITE)
-    cv.poly([(232, 462), (368, 462), (344, 528), (256, 528)], INK)
-    cv.outlined_ellipse(300, 522, 34, 44, PINK, ow=5)
-    cv.line(300, 492, 300, 548, 5, (214, 92, 108))
-    for ex in (232, 368):
-        cv.outlined_ellipse(ex, 356, 30, 36, WHITE, ow=6)
-        cv.circle(ex + 11, 346, 14, INK)
-        cv.circle(ex + 16, 340, 5, WHITE)
-    cv.arc(232, 318, 40, math.radians(200), math.radians(330), 10, INK)
-    cv.arc(368, 318, 40, math.radians(210), math.radians(340), 10, INK)
-    cv.ellipse(196, 432, 26, 16, PINK); cv.ellipse(404, 432, 26, 16, PINK)
-    # guard cap worn proudly straight
-    cv.poly([(176, 292), (196, 196), (404, 196), (424, 292)], INK)
-    cv.poly([(188, 284), (206, 208), (394, 208), (412, 284)], NAVY)
-    cv.outlined_ellipse(300, 294, 142, 22, RED, ow=5)
-    star(cv, 300, 244, 30, MOON)
+        cv.line(*pts[i], *pts[i + 1], 37, DOG)
+    cv.circle(82, 686, 27, DOG_L)
+    for r in (56, 92):
+        cv.arc(88, 700, r, math.radians(165), math.radians(255), 10, RED)
+    # feet + trouser legs, big round torso in the guard vest
+    cv.outlined_ellipse(262, 902, 68, 36, DOG, ow=7)
+    cv.outlined_ellipse(486, 902, 68, 36, DOG, ow=7)
+    cv.outlined_poly([(226, 756), (300, 756), (296, 896), (232, 896)], NAVY, ow=7)
+    cv.outlined_poly([(448, 756), (522, 756), (516, 896), (452, 896)], NAVY, ow=7)
+    cv.outlined_ellipse(374, 726, 158, 150, DOG, ow=8)
+    cv.outlined_poly([(252, 620), (374, 726), (496, 620), (508, 828), (240, 828)], NAVY, ow=7)
+    cv.outlined_poly([(306, 630), (374, 726), (442, 630), (428, 828), (320, 828)], DOG_L, ow=5)
+    star(cv, 278, 716, 27, MOON)  # badge, no letters anywhere
+    cv.circle(470, 736, 11, MOON); cv.circle(466, 788, 11, MOON)
+    # head: floppy ears, huge muzzle, eyes rolled UP at the raccoon
+    cv.outlined_ellipse(202, 500, 58, 124, DOG_D, rot=0.30, ow=8)
+    cv.outlined_ellipse(552, 500, 58, 124, DOG_D, rot=-0.30, ow=8)
+    cv.outlined_ellipse(377, 498, 178, 160, DOG, ow=9)
+    cv.outlined_ellipse(377, 566, 108, 76, DOG_L, ow=6)
+    cv.outlined_ellipse(377, 528, 42, 29, INK, ow=4)
+    cv.ellipse(362, 518, 14, 8, WHITE)
+    # wide open grin with tongue lolling out, pure dopey pride
+    cv.poly([(300, 578), (454, 578), (428, 646), (326, 646)], INK)
+    cv.outlined_ellipse(377, 640, 36, 46, PINK, ow=5)
+    cv.line(377, 610, 377, 666, 5, (214, 92, 108))
+    for ex in (300, 454):
+        cv.outlined_ellipse(ex, 466, 33, 40, WHITE, ow=6)
+        cv.circle(ex + 8, 446, 17, INK)      # pupils up at the thief
+        cv.circle(ex + 14, 439, 6, WHITE)
+    cv.arc(300, 424, 44, math.radians(195), math.radians(335), 11, INK)
+    cv.arc(454, 424, 44, math.radians(205), math.radians(345), 11, INK)
+    cv.ellipse(258, 544, 28, 17, PINK); cv.ellipse(496, 544, 28, 17, PINK)
+    heart(cv, 196, 352, 20, PINK)   # he adores his partner in crime
+    heart(cv, 150, 408, 13, PINK)
 
 
-def dog_arms_on_ladder(cv):
-    """Both paws visibly gripping the rails -- the whole gag. Drawn
-    after the ladder so paws wrap in front of the wood."""
-    grips = [(RAIL_L, 0.60, (352, 606), (468, 664)),
-             (RAIL_L, 0.26, (352, 706), (448, 766))]
-    for rail, t, shoulder, elbow in grips:
-        gx, gy = rail_point(rail, t)
-        for a, b in [(shoulder, elbow), (elbow, (gx, gy))]:
-            cv.line(a[0], a[1], b[0], b[1], 54, INK)
-        for a, b in [(shoulder, elbow), (elbow, (gx, gy))]:
-            cv.line(a[0], a[1], b[0], b[1], 40, DOG)
-        cv.circle(elbow[0], elbow[1], 20, DOG)
-        cv.outlined_ellipse(gx, gy, 36, 30, DOG_L, rot=-0.35, ow=6)
-        for dy in (-13, 0, 13):  # finger grooves wrapping the rail
-            cv.line(gx - 20, gy + dy, gx + 16, gy + dy - 6, 5, INK)
+def dog_cap(cv):
+    """Guard cap, squashed flat on top -- the raccoon stands on it.
+    Drawn after the dog, before the raccoon's feet."""
+    cv.poly([(252, 392), (272, 308), (482, 308), (502, 392)], INK)
+    cv.poly([(264, 384), (282, 320), (472, 320), (490, 384)], NAVY)
+    cv.outlined_ellipse(377, 394, 152, 24, RED, ow=5)
+    star(cv, 298, 352, 24, MOON)
+
+
+def sack_and_paws(cv):
+    """The dog holds a loot sack wide open at his belly, catching
+    the cookies raining down from the jar."""
+    cv.outlined_ellipse(377, 856, 122, 96, SACK, ow=8)
+    cv.outlined_poly([(318, 892), (368, 884), (374, 934), (324, 942)], SACK_D, ow=4)
+    cv.outlined_ellipse(377, 788, 104, 32, INK, ow=6)        # open mouth
+    cv.outlined_ellipse(377, 788, 86, 22, (92, 64, 40), ow=3)
+    cookie(cv, 330, 784, 27); cookie(cv, 420, 786, 24)        # already caught
+    cookie(cv, 376, 770, 25)  # sack already overflowing
+    # arms from the vest shoulders down to the sack rim, paws gripping
+    for shoulder, elbow, grip in [((268, 672), (218, 742), (286, 792)),
+                                  ((486, 672), (536, 742), (468, 792))]:
+        for a, b in [(shoulder, elbow), (elbow, grip)]:
+            cv.line(a[0], a[1], b[0], b[1], 56, INK)
+        for a, b in [(shoulder, elbow), (elbow, grip)]:
+            cv.line(a[0], a[1], b[0], b[1], 41, DOG)
+        cv.circle(elbow[0], elbow[1], 21, DOG)
+        cv.outlined_ellipse(grip[0], grip[1], 34, 28, DOG_L, ow=6)
+        for dy in (-11, 1, 13):
+            cv.line(grip[0] - 18, grip[1] + dy, grip[0] + 16, grip[1] + dy, 5, INK)
 
 
 def raccoon(cv):
-    # sack of loot slung on its back, cookies spilling from the top
-    cv.outlined_ellipse(586, 452, 64, 80, (176, 140, 96), rot=0.28, ow=7)
-    cv.outlined_poly([(548, 400), (566, 356), (606, 366), (600, 408)], (176, 140, 96), ow=6)
-    cookie(cv, 566, 362, 25); cookie(cv, 606, 350, 21)
-    cv.line(552, 404, 606, 416, 7, INK)  # tied neck of the sack
-    cv.outlined_poly([(556, 470), (596, 462), (602, 502), (562, 510)], (196, 160, 110), ow=4)
-    # striped tail curling down the left side, clear of the rungs
-    tail = [(622, 548), (562, 582), (518, 566), (506, 518)]
+    # striped tail curling out to the left, clear of the dog's face
+    tail = [(424, 306), (336, 322), (288, 268), (302, 202)]
     for i in range(len(tail) - 1):
-        cv.line(*tail[i], *tail[i + 1], 40, INK)
+        cv.line(*tail[i], *tail[i + 1], 50, INK)
     for i in range(len(tail) - 1):
-        cv.line(*tail[i], *tail[i + 1], 27, GREY if i % 2 == 0 else GREY_D)
-    cv.circle(508, 510, 20, GREY_L)
-    for bx, by in [(580, 574), (540, 578), (516, 542)]:
-        cv.line(bx - 8, by - 16, bx + 8, by + 16, 10, INK)
-    # body leaning over the counter toward the jar
-    cv.outlined_ellipse(668, 500, 58, 74, GREY, rot=-0.22, ow=7)
-    cv.outlined_ellipse(686, 522, 34, 47, GREY_L, rot=-0.22, ow=4)
-    cv.line(644, 552, 618, 540, 30, INK); cv.line(644, 552, 618, 540, 19, GREY_D)
-    cv.line(700, 552, 690, 540, 30, INK); cv.line(700, 552, 690, 540, 19, GREY_D)
-    # feet planted on the top rung
-    fx0, fy0 = rail_point(RAIL_L, 0.80)
-    fx1, fy1 = rail_point(RAIL_R, 0.80)
-    cv.outlined_ellipse(fx0 + 26, fy0 - 8, 31, 16, GREY_D, ow=5)
-    cv.outlined_ellipse(fx1 - 18, fy1 - 8, 31, 16, GREY_D, ow=5)
-    # far arm buried in the jar (paw visible through the glass),
-    # near arm hugging a cookie to its chest
-    cv.line(706, 474, 828, 382, 34, INK); cv.line(706, 474, 828, 382, 22, GREY)
-    cv.outlined_ellipse(836, 386, 24, 20, GREY_D, ow=5)
-    cv.line(656, 514, 712, 548, 32, INK); cv.line(656, 514, 712, 548, 20, GREY)
-    cookie(cv, 728, 558, 30)
-    # head: mask, stuffed cheeks, smug eyes straight at the viewer
-    cv.outlined_poly([(632, 384), (614, 326), (672, 354)], GREY_D, ow=6)
-    cv.outlined_poly([(722, 372), (746, 318), (760, 380)], GREY_D, ow=6)
-    cv.outlined_ellipse(692, 412, 73, 63, GREY, ow=7)
-    cv.outlined_ellipse(650, 446, 35, 31, GREY_L, ow=4)
-    cv.outlined_ellipse(734, 446, 35, 31, GREY_L, ow=4)
-    cv.outlined_ellipse(692, 460, 37, 27, GREY_L, ow=4)
-    cv.ellipse(692, 442, 15, 11, INK)
-    cv.arc(692, 456, 22, math.radians(15), math.radians(165), 6, INK)
-    cookie(cv, 642, 474, 20)
-    cv.poly([(622, 390), (762, 390), (756, 434), (628, 434)], INK)
-    for ex in (662, 722):
-        cv.ellipse(ex, 412, 17, 12, WHITE)
-        cv.circle(ex, 414, 7, INK)
-        cv.line(ex - 18, 401, ex + 18, 401, 7, INK)
+        cv.line(*tail[i], *tail[i + 1], 36, GREY if i % 2 == 0 else GREY_D)
+    cv.circle(306, 192, 24, GREY_D)
+    for bx, by in [(368, 318), (306, 288), (292, 238)]:
+        cv.line(bx - 8, by - 18, bx + 8, by + 18, 12, INK)
+    # body leaning right toward the jar, feet planted on the cap
+    cv.outlined_ellipse(452, 272, 60, 72, GREY, rot=-0.28, ow=7)
+    cv.outlined_ellipse(472, 294, 35, 48, GREY_L, rot=-0.28, ow=4)
+    cv.line(436, 330, 404, 356, 32, INK); cv.line(436, 330, 404, 356, 20, GREY_D)
+    cv.line(492, 324, 500, 354, 32, INK); cv.line(492, 324, 500, 354, 20, GREY_D)
+    cv.outlined_ellipse(396, 364, 34, 17, GREY_D, ow=5)   # feet on the cap
+    cv.outlined_ellipse(508, 362, 34, 17, GREY_D, ow=5)
+    # far arm stretched all the way into the jar mouth, paw inside
+    cv.line(502, 246, 700, 272, 36, INK); cv.line(502, 246, 700, 272, 23, GREY)
+    cv.line(700, 272, 842, 300, 36, INK); cv.line(700, 272, 842, 300, 23, GREY)
+    cv.outlined_ellipse(852, 306, 27, 22, GREY_D, ow=5)
+    cookie(cv, 816, 330, 24)  # cookie clutched at the jar mouth
+    # near arm mid-toss, flinging cookies down the dog's right side
+    cv.line(478, 302, 548, 348, 34, INK); cv.line(478, 302, 548, 348, 21, GREY)
+    cv.outlined_ellipse(562, 362, 23, 19, GREY_D, ow=5)
+    cookie(cv, 592, 392, 27)  # next cookie, about to drop
+    # head: bandit mask, stuffed cheeks, smug half-lidded eyes
+    cv.outlined_poly([(452, 168), (430, 104), (496, 138)], GREY_D, ow=6)
+    cv.outlined_poly([(548, 158), (578, 98), (592, 168)], GREY_D, ow=6)
+    cv.outlined_ellipse(518, 192, 78, 66, GREY, ow=7)
+    cv.outlined_ellipse(472, 228, 38, 33, GREY_L, ow=4)
+    cv.outlined_ellipse(564, 228, 38, 33, GREY_L, ow=4)
+    cv.outlined_ellipse(518, 242, 39, 28, GREY_L, ow=4)
+    cv.ellipse(518, 224, 16, 11, INK)
+    cv.arc(518, 238, 24, math.radians(15), math.radians(165), 6, INK)
+    cookie(cv, 460, 256, 21)  # cookie poking from a stuffed cheek
+    cv.poly([(444, 168), (592, 168), (586, 214), (450, 214)], INK)
+    for ex in (486, 550):
+        cv.ellipse(ex, 192, 18, 13, WHITE)
+        cv.circle(ex + 4, 196, 7, INK)
+        cv.line(ex - 19, 180, ex + 19, 180, 8, INK)  # smug lids
+
 
 
 def draw(cv):
     room(cv)
     counter_and_jar(cv)
-    ladder(cv)
     dog(cv)
-    raccoon(cv)
-    dog_arms_on_ladder(cv)  # paws last: gripping in front of the rails
+    dog_cap(cv)
+    raccoon(cv)       # stands on the cap, paw in the jar
+    sack_and_paws(cv) # paws last, gripping the sack rim in front
 
 
 def main():
