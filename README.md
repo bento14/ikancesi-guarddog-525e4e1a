@@ -28,3 +28,7 @@ limited palette, focal point readable in under two seconds): the dog
 fills the left half beaming at the viewer, and the eye runs
 dog -> ladder -> raccoon -> jar in one diagonal. Night-teal kitchen,
 warm focal pool at the jar, bold flat shapes with thick outlines.
+
+[![make.fun](https://make.fun/badge/u-ikancesi-world-s-worst-guard-dog-the-snack-heist-525e4e1a.svg)](https://make.fun/bounty/u-ikancesi-world-s-worst-guard-dog-the-snack-heist-525e4e1a)
+[![rank](https://make.fun/badge/u-ikancesi-world-s-worst-guard-dog-the-snack-heist-525e4e1a/bento14/ikancesi-guarddog-525e4e1a/rank.svg)](https://make.fun/bounty/u-ikancesi-world-s-worst-guard-dog-the-snack-heist-525e4e1a/leaderboard)
+[![reward](https://make.fun/badge/u-ikancesi-world-s-worst-guard-dog-the-snack-heist-525e4e1a/bento14/ikancesi-guarddog-525e4e1a/reward.svg)](https://make.fun/bounty/u-ikancesi-world-s-worst-guard-dog-the-snack-heist-525e4e1a)
